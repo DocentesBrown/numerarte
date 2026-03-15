@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Art para Colorear</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: rgba(15, 23, 42, 0.82);
+      --panel-2: rgba(30, 41, 59, 0.9);
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #e5eefc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a78bfa;
+      --good: #22c55e;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.16), transparent 28%),
+        radial-gradient(circle at top right, rgba(167, 139, 250, 0.16), transparent 30%),
+        linear-gradient(180deg, #020617 0%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 60px rgba(2, 6, 23, 0.34);
+    }
+
+    .glass-soft {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+    }
+
+    .range-label {
+      min-width: 56px;
+      text-align: right;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .canvas-wrap {
+      overflow: auto;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.04) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.04) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.04) 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0px;
+    }
+
+    canvas {
+      background: white;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      max-width: 100%;
+      height: auto;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+
+    .swatch {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 2px solid rgba(255,255,255,0.18);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    }
+
+    .legend-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 10px;
+    }
+
+    .btn-main {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      font-weight: 700;
+      transition: transform .18s ease, opacity .18s ease;
+    }
+
+    .btn-main:hover { transform: translateY(-1px); }
+
+    .btn-soft {
+      background: rgba(255,255,255,0.06);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .btn-soft:hover { background: rgba(255,255,255,0.1); }
+
+    .badge {
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.05);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .loader {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      border: 4px solid rgba(255,255,255,0.15);
+      border-top-color: white;
+      animation: spin .9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="max-w-7xl mx-auto px-4 py-6 md:px-6 md:py-8">
+    <header class="glass rounded-3xl p-6 md:p-8 mb-6">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 badge mb-3">
+            <span>🎨</span>
+            <span>App lista para GitHub Pages</span>
+          </div>
+          <h1 class="text-3xl md:text-5xl font-black tracking-tight">Pixel Art para Colorear</h1>
+          <p class="text-slate-300 mt-3 max-w-3xl text-sm md:text-base leading-relaxed">
+            Subí una imagen y transformala en una plantilla de pixeles con números para pintar.
+            Ajustá tamaño de celda, cantidad de colores, estilo de paleta, contraste, bordes y exportá la guía final.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="badge">✔ Grilla numerada</span>
+          <span class="badge">✔ Paleta editable</span>
+          <span class="badge">✔ Descarga PNG</span>
+          <span class="badge">✔ Leyenda de colores</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-6">
+      <section class="glass rounded-3xl p-5 md:p-6 space-y-5 h-fit xl:sticky xl:top-5">
+        <div>
+          <h2 class="text-xl font-bold">Configuración</h2>
+          <p class="text-sm text-slate-400 mt-1">Elegí la foto y personalizá cómo querés convertirla.</p>
+        </div>
+
+        <div class="glass-soft rounded-2xl p-4">
+          <label class="block text-sm font-semibold mb-2">Imagen</label>
+          <input id="imageInput" type="file" accept="image/*" class="block w-full text-sm text-slate-300 file:mr-3 file:rounded-xl file:border-0 file:bg-sky-500 file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-sky-400" />
+          <p class="text-xs text-slate-400 mt-2">Sugerencia: funcionan mejor imágenes con buena luz y pocos elementos superpuestos.</p>
+        </div>
+
+        <div class="space-y-4 glass-soft rounded-2xl p-4">
+          <div>
+            <div class="flex items-center justify-between gap-3 mb-2">
+              <label class="text-sm font-semibold">Tamaño de píxel</label>
+              <span id="pixelSizeValue" class="range-label">16 px</span>
+            </div>
+            <input id="pixelSize" type="range" min="6" max="40" step="1" value="16" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-3 mb-2">
+              <label class="text-sm font-semibold">Cantidad de colores</label>
+              <span id="paletteSizeValue" class="range-label">8</span>
+            </div>
+            <input id="paletteSize" type="range" min="2" max="24" step="1" value="8" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-3 mb-2">
+              <label class="text-sm font-semibold">Contraste</label>
+              <span id="contrastValue" class="range-label">0</span>
+            </div>
+            <input id="contrast" type="range" min="-80" max="80" step="1" value="0" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-3 mb-2">
+              <label class="text-sm font-semibold">Brillo</label>
+              <span id="brightnessValue" class="range-label">0</span>
+            </div>
+            <input id="brightness" type="range" min="-80" max="80" step="1" value="0" class="w-full" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4">
+          <div class="glass-soft rounded-2xl p-4 space-y-3">
+            <label class="text-sm font-semibold block">Estilo de paleta</label>
+            <select id="paletteMode" class="w-full rounded-xl bg-slate-900/70 border border-slate-700 px-3 py-2 text-sm">
+              <option value="adaptive">Adaptativa (desde la imagen)</option>
+              <option value="pastel">Pastel</option>
+              <option value="vibrant">Vibrante</option>
+              <option value="gray">Escala de grises</option>
+              <option value="warm">Cálida</option>
+              <option value="cool">Fría</option>
+            </select>
+
+            <label class="text-sm font-semibold block pt-1">Mostrar dentro de cada celda</label>
+            <select id="cellLabelMode" class="w-full rounded-xl bg-slate-900/70 border border-slate-700 px-3 py-2 text-sm">
+              <option value="number">Número</option>
+              <option value="symbol">Símbolo</option>
+              <option value="none">Nada</option>
+            </select>
+          </div>
+
+          <div class="glass-soft rounded-2xl p-4 space-y-3">
+            <label class="text-sm font-semibold block">Opciones visuales</label>
+            <label class="flex items-center gap-3 text-sm text-slate-200"><input id="showGrid" type="checkbox" checked> Mostrar líneas de grilla</label>
+            <label class="flex items-center gap-3 text-sm text-slate-200"><input id="showLegend" type="checkbox" checked> Mostrar leyenda</label>
+            <label class="flex items-center gap-3 text-sm text-slate-200"><input id="showOriginalPreview" type="checkbox" checked> Mostrar miniatura original</label>
+            <label class="flex items-center gap-3 text-sm text-slate-200"><input id="colorizePreview" type="checkbox" checked> Vista previa a color</label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button id="generateBtn" class="btn-main rounded-2xl px-4 py-3">Generar plantilla</button>
+          <button id="resetBtn" class="btn-soft rounded-2xl px-4 py-3">Restablecer</button>
+          <button id="downloadBtn" class="btn-soft rounded-2xl px-4 py-3 col-span-2">Descargar PNG</button>
+        </div>
+
+        <div class="glass-soft rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <h3 class="font-bold">Extras útiles que ya incluye</h3>
+          </div>
+          <ul class="text-sm text-slate-300 space-y-2 leading-relaxed">
+            <li>• Reduce la imagen automáticamente a bloques grandes para que sea coloreable.</li>
+            <li>• Ordena la leyenda por frecuencia de uso del color.</li>
+            <li>• Muestra una miniatura de referencia al costado.</li>
+            <li>• Permite plantillas monocromas o súper coloridas.</li>
+            <li>• Funciona sin backend: ideal para GitHub Pages.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="space-y-6">
+        <div id="statusCard" class="glass rounded-3xl p-6 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-2xl">🖼️</div>
+          <div>
+            <h2 class="font-bold text-lg">Esperando imagen</h2>
+            <p class="text-sm text-slate-400">Subí una foto y tocá “Generar plantilla”.</p>
+          </div>
+        </div>
+
+        <div id="loadingBox" class="glass rounded-3xl p-8 hidden">
+          <div class="flex flex-col items-center justify-center text-center gap-4 min-h-[220px]">
+            <div class="loader"></div>
+            <div>
+              <h3 class="text-xl font-bold">Procesando imagen</h3>
+              <p class="text-slate-400 text-sm mt-1">Estoy armando la grilla, reduciendo colores y construyendo la leyenda.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-4 md:p-6">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl font-bold">Resultado</h2>
+              <p id="summaryText" class="text-sm text-slate-400 mt-1">Todavía no hay plantilla generada.</p>
+            </div>
+            <div class="flex flex-wrap gap-2" id="statsBadges"></div>
+          </div>
+
+          <div class="canvas-wrap rounded-3xl p-3 md:p-5 min-h-[360px] flex items-center justify-center">
+            <canvas id="outputCanvas" width="1200" height="900"></canvas>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-6">
+          <div class="glass rounded-3xl p-5 md:p-6">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-lg font-bold">Leyenda de colores</h3>
+                <p class="text-sm text-slate-400">Cada color se identifica con número o símbolo.</p>
+              </div>
+            </div>
+            <div id="legendGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+          </div>
+
+          <div class="glass rounded-3xl p-5 md:p-6">
+            <div class="mb-4">
+              <h3 class="text-lg font-bold">Vista de referencia</h3>
+              <p class="text-sm text-slate-400">Sirve para ver cómo debería quedar la imagen final.</p>
+            </div>
+            <div class="rounded-3xl overflow-hidden bg-white/5 border border-white/10 min-h-[220px] flex items-center justify-center p-3">
+              <canvas id="previewCanvas" width="420" height="420"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const imageInput = document.getElementById('imageInput');
+    const generateBtn = document.getElementById('generateBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    const pixelSize = document.getElementById('pixelSize');
+    const paletteSize = document.getElementById('paletteSize');
+    const contrast = document.getElementById('contrast');
+    const brightness = document.getElementById('brightness');
+    const paletteMode = document.getElementById('paletteMode');
+    const cellLabelMode = document.getElementById('cellLabelMode');
+    const showGrid = document.getElementById('showGrid');
+    const showLegend = document.getElementById('showLegend');
+    const showOriginalPreview = document.getElementById('showOriginalPreview');
+    const colorizePreview = document.getElementById('colorizePreview');
+
+    const pixelSizeValue = document.getElementById('pixelSizeValue');
+    const paletteSizeValue = document.getElementById('paletteSizeValue');
+    const contrastValue = document.getElementById('contrastValue');
+    const brightnessValue = document.getElementById('brightnessValue');
+
+    const outputCanvas = document.getElementById('outputCanvas');
+    const outputCtx = outputCanvas.getContext('2d');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const previewCtx = previewCanvas.getContext('2d');
+    const legendGrid = document.getElementById('legendGrid');
+    const summaryText = document.getElementById('summaryText');
+    const statsBadges = document.getElementById('statsBadges');
+    const loadingBox = document.getElementById('loadingBox');
+    const statusCard = document.getElementById('statusCard');
+
+    const symbols = ['●','■','▲','◆','★','✚','✿','☀','☂','☘','☕','♠','♣','♥','♦','☾','☯','♫','⚑','✦','✧','⬟','⬢','◉'];
+
+    let uploadedImage = null;
+    let latestRender = null;
+
+    function updateRangeLabels() {
+      pixelSizeValue.textContent = `${pixelSize.value} px`;
+      paletteSizeValue.textContent = paletteSize.value;
+      contrastValue.textContent = contrast.value;
+      brightnessValue.textContent = brightness.value;
+    }
+
+    [pixelSize, paletteSize, contrast, brightness].forEach(el => {
+      el.addEventListener('input', updateRangeLabels);
+    });
+    updateRangeLabels();
+
+    function setStatus(title, text, emoji = '🖼️') {
+      statusCard.innerHTML = `
+        <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-2xl">${emoji}</div>
+        <div>
+          <h2 class="font-bold text-lg">${title}</h2>
+          <p class="text-sm text-slate-400">${text}</p>
+        </div>
+      `;
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    function distance(a, b) {
+      const dr = a.r - b.r;
+      const dg = a.g - b.g;
+      const db = a.b - b.b;
+      return dr * dr + dg * dg + db * db;
+    }
+
+    function adjustChannel(value, brightnessAdj, contrastAdj) {
+      let v = value + brightnessAdj;
+      const factor = (259 * (contrastAdj + 255)) / (255 * (259 - contrastAdj));
+      v = factor * (v - 128) + 128;
+      return clamp(Math.round(v), 0, 255);
+    }
+
+    function buildFixedPalette(mode, size) {
+      const palette = [];
+      for (let i = 0; i < size; i++) {
+        const t = size === 1 ? 0 : i / (size - 1);
+        let r, g, b;
+
+        if (mode === 'gray') {
+          const v = Math.round(20 + t * 220);
+          r = g = b = v;
+        } else if (mode === 'pastel') {
+          const hue = Math.round(t * 320);
+          [r, g, b] = hslToRgb(hue / 360, 0.55, 0.78);
+        } else if (mode === 'vibrant') {
+          const hue = Math.round(t * 360);
+          [r, g, b] = hslToRgb(hue / 360, 0.88, 0.55);
+        } else if (mode === 'warm') {
+          const hue = 10 + t * 60;
+          [r, g, b] = hslToRgb(hue / 360, 0.82, 0.58);
+        } else if (mode === 'cool') {
+          const hue = 170 + t * 100;
+          [r, g, b] = hslToRgb(hue / 360, 0.78, 0.55);
+        } else {
+          const hue = Math.round(t * 360);
+          [r, g, b] = hslToRgb(hue / 360, 0.7, 0.55);
+        }
+
+        palette.push({ r, g, b });
+      }
+      return palette;
+    }
+
+    function hslToRgb(h, s, l) {
+      let r, g, b;
+      if (s === 0) {
+        r = g = b = l;
+      } else {
+        const hue2rgb = (p, q, t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1 / 6) return p + (q - p) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        };
+
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        r = hue2rgb(p, q, h + 1 / 3);
+        g = hue2rgb(p, q, h);
+        b = hue2rgb(p, q, h - 1 / 3);
+      }
+      return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+
+    function quantizeAdaptive(pixels, k) {
+      if (!pixels.length) return [];
+
+      const centroids = [];
+      const step = Math.max(1, Math.floor(pixels.length / k));
+      for (let i = 0; i < k; i++) {
+        const p = pixels[(i * step) % pixels.length];
+        centroids.push({ r: p.r, g: p.g, b: p.b });
+      }
+
+      for (let iter = 0; iter < 10; iter++) {
+        const groups = Array.from({ length: k }, () => ({ r: 0, g: 0, b: 0, count: 0 }));
+
+        for (const p of pixels) {
+          let best = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < centroids.length; i++) {
+            const d = distance(p, centroids[i]);
+            if (d < bestDist) {
+              bestDist = d;
+              best = i;
+            }
+          }
+          groups[best].r += p.r;
+          groups[best].g += p.g;
+          groups[best].b += p.b;
+          groups[best].count++;
+        }
+
+        for (let i = 0; i < k; i++) {
+          if (groups[i].count > 0) {
+            centroids[i] = {
+              r: Math.round(groups[i].r / groups[i].count),
+              g: Math.round(groups[i].g / groups[i].count),
+              b: Math.round(groups[i].b / groups[i].count)
+            };
+          }
+        }
+      }
+
+      return centroids;
+    }
+
+    function getLabel(index, mode) {
+      if (mode === 'symbol') return symbols[index] || String(index + 1);
+      if (mode === 'none') return '';
+      return String(index + 1);
+    }
+
+    function fitContain(srcW, srcH, maxW, maxH) {
+      const scale = Math.min(maxW / srcW, maxH / srcH);
+      return {
+        width: Math.round(srcW * scale),
+        height: Math.round(srcH * scale)
+      };
+    }
+
+    function readImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    imageInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        uploadedImage = await readImageFile(file);
+        drawPreviewOriginal();
+        setStatus('Imagen cargada', `Archivo: ${file.name}. Ya podés generar la plantilla.`, '✅');
+      } catch (err) {
+        console.error(err);
+        setStatus('No pude leer la imagen', 'Probá con otro archivo JPG, PNG o WEBP.', '⚠️');
+      }
+    });
+
+    function drawPreviewOriginal() {
+      previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      previewCtx.fillStyle = '#ffffff';
+      previewCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+      if (!uploadedImage) return;
+      const fit = fitContain(uploadedImage.width, uploadedImage.height, previewCanvas.width, previewCanvas.height);
+      const x = (previewCanvas.width - fit.width) / 2;
+      const y = (previewCanvas.height - fit.height) / 2;
+      previewCtx.drawImage(uploadedImage, x, y, fit.width, fit.height);
+    }
+
+    async function generateTemplate() {
+      if (!uploadedImage) {
+        setStatus('Falta una imagen', 'Primero subí una foto para poder convertirla.', '📁');
+        return;
+      }
+
+      loadingBox.classList.remove('hidden');
+      setStatus('Trabajando en la plantilla', 'Estoy reduciendo la imagen y organizando los colores.', '⚙️');
+
+      await new Promise(r => setTimeout(r, 30));
+
+      const px = parseInt(pixelSize.value, 10);
+      const colorCount = parseInt(paletteSize.value, 10);
+      const contrastAdj = parseInt(contrast.value, 10);
+      const brightnessAdj = parseInt(brightness.value, 10);
+      const palMode = paletteMode.value;
+      const labelMode = cellLabelMode.value;
+
+      const maxCellsLongestSide = 36;
+      const ratio = uploadedImage.width / uploadedImage.height;
+      let cols, rows;
+      if (ratio >= 1) {
+        cols = maxCellsLongestSide;
+        rows = Math.max(1, Math.round(cols / ratio));
+      } else {
+        rows = maxCellsLongestSide;
+        cols = Math.max(1, Math.round(rows * ratio));
+      }
+
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = cols;
+      tempCanvas.height = rows;
+      const tctx = tempCanvas.getContext('2d', { willReadFrequently: true });
+      tctx.drawImage(uploadedImage, 0, 0, cols, rows);
+      const imgData = tctx.getImageData(0, 0, cols, rows);
+      const data = imgData.data;
+
+      const pixels = [];
+      for (let i = 0; i < data.length; i += 4) {
+        const a = data[i + 3];
+        if (a < 10) {
+          pixels.push({ r: 255, g: 255, b: 255 });
+          continue;
+        }
+        pixels.push({
+          r: adjustChannel(data[i], brightnessAdj, contrastAdj),
+          g: adjustChannel(data[i + 1], brightnessAdj, contrastAdj),
+          b: adjustChannel(data[i + 2], brightnessAdj, contrastAdj)
+        });
+      }
+
+      let palette = palMode === 'adaptive'
+        ? quantizeAdaptive(pixels, colorCount)
+        : buildFixedPalette(palMode, colorCount);
+
+      if (!palette.length) palette = buildFixedPalette('adaptive', colorCount);
+
+      const mapped = [];
+      const counts = Array.from({ length: palette.length }, () => 0);
+
+      for (const p of pixels) {
+        let best = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < palette.length; i++) {
+          const d = distance(p, palette[i]);
+          if (d < bestDist) {
+            bestDist = d;
+            best = i;
+          }
+        }
+        mapped.push(best);
+        counts[best]++;
+      }
+
+      const paletteInfo = palette.map((c, idx) => ({
+        ...c,
+        index: idx,
+        count: counts[idx],
+        hex: rgbToHex(c.r, c.g, c.b)
+      })).sort((a, b) => b.count - a.count);
+
+      const remap = new Map();
+      paletteInfo.forEach((item, newIndex) => remap.set(item.index, newIndex));
+      const sortedPalette = paletteInfo.map((item, idx) => ({
+        ...item,
+        displayIndex: idx,
+        label: getLabel(idx, labelMode)
+      }));
+      const remappedGrid = mapped.map(oldIndex => remap.get(oldIndex));
+
+      renderOutput({
+        cols,
+        rows,
+        pixelSize: px,
+        grid: remappedGrid,
+        palette: sortedPalette,
+        labelMode,
+        showGrid: showGrid.checked,
+        showLegend: showLegend.checked,
+        showOriginalPreview: showOriginalPreview.checked,
+        colorizePreview: colorizePreview.checked
+      });
+
+      latestRender = {
+        cols,
+        rows,
+        pixelSize: px,
+        palette: sortedPalette,
+        grid: remappedGrid
+      };
+
+      updateLegend(sortedPalette);
+      drawReference(remappedGrid, sortedPalette, cols, rows);
+      updateSummary(cols, rows, sortedPalette, px);
+
+      loadingBox.classList.add('hidden');
+      setStatus('Plantilla lista', 'Ya generé la imagen con celdas y referencias para colorear.', '🎉');
+    }
+
+    function renderOutput(config) {
+      const { cols, rows, pixelSize, grid, palette, labelMode, showGrid, showLegend, showOriginalPreview, colorizePreview } = config;
+      const headerH = 90;
+      const legendW = showLegend ? 300 : 0;
+      const previewW = showOriginalPreview ? 220 : 0;
+      const margin = 30;
+      const gridW = cols * pixelSize;
+      const gridH = rows * pixelSize;
+      const canvasW = margin * 2 + gridW + legendW + previewW + (showLegend || showOriginalPreview ? 30 : 0);
+      const canvasH = Math.max(margin * 2 + gridH + 20, 520) + headerH;
+
+      outputCanvas.width = canvasW;
+      outputCanvas.height = canvasH;
+
+      outputCtx.fillStyle = '#ffffff';
+      outputCtx.fillRect(0, 0, canvasW, canvasH);
+
+      outputCtx.fillStyle = '#111827';
+      outputCtx.font = 'bold 30px Arial';
+      outputCtx.fillText('Plantilla de Pixel Art para Colorear', margin, 48);
+      outputCtx.fillStyle = '#475569';
+      outputCtx.font = '16px Arial';
+      outputCtx.fillText(`Grilla: ${cols} × ${rows} | Colores: ${palette.length} | Tamaño de celda: ${pixelSize}px`, margin, 76);
+
+      const startX = margin;
+      const startY = headerH + margin;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = grid[r * cols + c];
+          const cellX = startX + c * pixelSize;
+          const cellY = startY + r * pixelSize;
+          const color = palette[idx];
+
+          outputCtx.fillStyle = colorizePreview ? color.hex : '#ffffff';
+          outputCtx.fillRect(cellX, cellY, pixelSize, pixelSize);
+
+          if (showGrid) {
+            outputCtx.strokeStyle = 'rgba(15,23,42,0.22)';
+            outputCtx.lineWidth = 1;
+            outputCtx.strokeRect(cellX, cellY, pixelSize, pixelSize);
+          }
+
+          const label = getLabel(idx, labelMode);
+          if (label) {
+            const luminance = (color.r * 299 + color.g * 587 + color.b * 114) / 1000;
+            outputCtx.fillStyle = colorizePreview ? (luminance < 140 ? '#ffffff' : '#111827') : '#111827';
+            outputCtx.font = `bold ${Math.max(10, Math.floor(pixelSize * 0.42))}px Arial`;
+            outputCtx.textAlign = 'center';
+            outputCtx.textBaseline = 'middle';
+            outputCtx.fillText(label, cellX + pixelSize / 2, cellY + pixelSize / 2 + 1);
+          }
+        }
+      }
+
+      let sideX = startX + gridW + 24;
+
+      if (showOriginalPreview && uploadedImage) {
+        outputCtx.fillStyle = '#111827';
+        outputCtx.font = 'bold 20px Arial';
+        outputCtx.textAlign = 'left';
+        outputCtx.textBaseline = 'alphabetic';
+        outputCtx.fillText('Referencia', sideX, startY + 20);
+
+        const boxW = 180;
+        const boxH = 180;
+        const fit = fitContain(uploadedImage.width, uploadedImage.height, boxW, boxH);
+        const bx = sideX;
+        const by = startY + 35;
+
+        outputCtx.fillStyle = '#f8fafc';
+        outputCtx.fillRect(bx, by, boxW, boxH);
+        outputCtx.strokeStyle = '#cbd5e1';
+        outputCtx.strokeRect(bx, by, boxW, boxH);
+        outputCtx.drawImage(uploadedImage, bx + (boxW - fit.width) / 2, by + (boxH - fit.height) / 2, fit.width, fit.height);
+
+        sideX += previewW;
+      }
+
+      if (showLegend) {
+        outputCtx.fillStyle = '#111827';
+        outputCtx.font = 'bold 20px Arial';
+        outputCtx.fillText('Leyenda', sideX, startY + 20);
+
+        const itemH = 28;
+        palette.forEach((item, i) => {
+          const y = startY + 38 + i * itemH;
+          outputCtx.fillStyle = item.hex;
+          outputCtx.fillRect(sideX, y, 22, 22);
+          outputCtx.strokeStyle = '#cbd5e1';
+          outputCtx.strokeRect(sideX, y, 22, 22);
+          outputCtx.fillStyle = '#111827';
+          outputCtx.font = '15px Arial';
+          const label = item.label || (i + 1).toString();
+          outputCtx.fillText(`${label} · ${item.hex}`, sideX + 34, y + 16);
+        });
+      }
+    }
+
+    function updateLegend(palette) {
+      legendGrid.innerHTML = '';
+      if (!palette.length) return;
+
+      palette.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'legend-card flex items-center gap-3';
+        div.innerHTML = `
+          <div class="swatch" style="background:${item.hex}"></div>
+          <div class="min-w-0">
+            <div class="font-bold">${item.label || index + 1}</div>
+            <div class="text-sm text-slate-300 truncate">${item.hex}</div>
+            <div class="text-xs text-slate-400">Uso aprox.: ${item.count} celdas</div>
+          </div>
+        `;
+        legendGrid.appendChild(div);
+      });
+    }
+
+    function drawReference(grid, palette, cols, rows) {
+      previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      previewCtx.fillStyle = '#fff';
+      previewCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+
+      const cell = Math.min(previewCanvas.width / cols, previewCanvas.height / rows);
+      const drawW = cell * cols;
+      const drawH = cell * rows;
+      const startX = (previewCanvas.width - drawW) / 2;
+      const startY = (previewCanvas.height - drawH) / 2;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = grid[r * cols + c];
+          previewCtx.fillStyle = palette[idx].hex;
+          previewCtx.fillRect(startX + c * cell, startY + r * cell, cell + 0.2, cell + 0.2);
+        }
+      }
+    }
+
+    function updateSummary(cols, rows, palette, pixelSize) {
+      summaryText.textContent = `Plantilla generada con ${cols * rows} celdas, ${palette.length} colores y celdas de ${pixelSize}px.`;
+      statsBadges.innerHTML = '';
+      [
+        `${cols} columnas`,
+        `${rows} filas`,
+        `${cols * rows} celdas`,
+        `${palette.length} colores`
+      ].forEach(text => {
+        const span = document.createElement('span');
+        span.className = 'badge';
+        span.textContent = text;
+        statsBadges.appendChild(span);
+      });
+    }
+
+    generateBtn.addEventListener('click', generateTemplate);
+
+    resetBtn.addEventListener('click', () => {
+      imageInput.value = '';
+      uploadedImage = null;
+      latestRender = null;
+      legendGrid.innerHTML = '';
+      statsBadges.innerHTML = '';
+      summaryText.textContent = 'Todavía no hay plantilla generada.';
+      outputCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+      outputCtx.fillStyle = '#fff';
+      outputCtx.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
+      previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      previewCtx.fillStyle = '#fff';
+      previewCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+      setStatus('Esperando imagen', 'Subí una foto y tocá “Generar plantilla”.', '🖼️');
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      if (!latestRender) {
+        setStatus('Todavía no hay archivo para descargar', 'Generá primero una plantilla para exportarla.', '⬇️');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = outputCanvas.toDataURL('image/png');
+      a.download = 'plantilla-pixel-art-para-colorear.png';
+      a.click();
+    });
+
+    // canvas inicial
+    outputCtx.fillStyle = '#fff';
+    outputCtx.fillRect(0, 0, outputCanvas.width, outputCanvas.height);
+    outputCtx.fillStyle = '#64748b';
+    outputCtx.font = '24px Arial';
+    outputCtx.textAlign = 'center';
+    outputCtx.fillText('Tu plantilla aparecerá acá', outputCanvas.width / 2, outputCanvas.height / 2);
+
+    previewCtx.fillStyle = '#fff';
+    previewCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+    previewCtx.fillStyle = '#64748b';
+    previewCtx.font = '20px Arial';
+    previewCtx.textAlign = 'center';
+    previewCtx.fillText('Vista previa', previewCanvas.width / 2, previewCanvas.height / 2);
+  </script>
+</body>
+</html>
